@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spin — Arc Testnet Community Rewards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@walletconnect/ethereum-provider@2.10.0/dist/index.umd.js"></script>
+<style>
+  :root{
+    --bg:#FFFFFF;
+    --bg-panel:#FFFFFF;
+    --bg-panel-2:#F5F4F0;
+    --bronze:#0096C7;
+    --bronze-bright:#023E8A;
+    --bronze-deep:#0096C7;
+    --iron:#5C7A89;
+    --iron-light:#B8DDE1;
+    --blood:#EF476F;
+    --blood-bright:#FF6B6B;
+    --gold:#FFB703;
+    --gold-bright:#FFD166;
+    --parchment:#073B4C;
+    --ash:#5C7A89;
+    --line: rgba(0,0,0,0.14);
+    --shadow: 0 10px 26px rgba(0,0,0,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-size:17px;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(0,150,199,0.05), transparent 40%),
+      radial-gradient(circle at 85% 20%, rgba(239,71,111,0.05), transparent 45%),
+      var(--bg);
+    color:var(--parchment);
+    font-family:'Nunito Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .display{font-family:'Baloo 2', sans-serif; letter-spacing:0.02em;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+  a{color:var(--bronze-bright);}
+
+  header.topbar{
+    position:sticky; top:0; z-index:50;
+    background:linear-gradient(180deg, #FFFFFF, #F5F4F0);
+    color:var(--parchment);
+    border-bottom:2px solid var(--bronze-deep);
+    box-shadow:0 2px 0 rgba(0,0,0,0.4);
+  }
+  .topbar-inner{
+    max-width:1120px; margin:0 auto; padding:16px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .emblem{width:32px;height:32px;}
+  .brand-name{font-family:'Baloo 2', sans-serif; font-size:25px; font-weight:700; letter-spacing:0.12em;}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 20px; border-radius:3px; border:1px solid transparent;
+    font-weight:700; font-size:14px; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease;
+    font-family:'Baloo 2', sans-serif; letter-spacing:0.06em; text-transform:uppercase;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-bronze{background:linear-gradient(180deg, var(--bronze-bright), var(--bronze-deep)); color:#FFFFFF; border-color:var(--bronze-deep);}
+  .btn-bronze:hover{box-shadow:0 6px 20px rgba(0,150,199,0.35);}
+  .btn-outline{background:transparent; border-color:var(--iron-light); color:var(--parchment);}
+  .btn-outline:hover{background:rgba(0,150,199,0.08); border-color:var(--bronze);}
+  .btn-blood{background:linear-gradient(180deg, var(--blood-bright), var(--blood)); color:var(--parchment); border-color:#5c1616;}
+  .btn-blood:hover{box-shadow:0 6px 20px rgba(239,71,111,0.4);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed; transform:none; box-shadow:none;}
+
+  .pill{
+    font-size:12px; font-weight:600; padding:6px 12px; border-radius:3px;
+    background:rgba(0,150,199,0.1); border:1px solid var(--line);
+    font-family:'JetBrains Mono', monospace; color:var(--ash);
+  }
+
+  .hero{
+    max-width:1120px; margin:0 auto; padding:64px 24px 40px;
+    display:grid; grid-template-columns: 1.1fr 0.9fr; gap:48px; align-items:center;
+  }
+  @media (max-width: 880px){ .hero{grid-template-columns:1fr; padding-top:40px;} }
+
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:10px;
+    font-size:12px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--bronze); margin-bottom:20px; font-family:'Baloo 2', sans-serif;
+  }
+  .eyebrow .rule{width:26px; height:1px; background:var(--bronze-deep);}
+
+  h1.headline{
+    font-family:'Baloo 2', sans-serif; font-weight:700;
+    font-size:clamp(38px, 6vw, 62px); line-height:1.05; margin:0 0 22px;
+    color:var(--parchment);
+  }
+  h1.headline .accent-blood{color:var(--blood-bright);}
+  h1.headline .accent-bronze{color:var(--bronze-bright);}
+
+  .sub{font-size:20px; line-height:1.7; color:var(--ash); max-width:48ch; margin-bottom:30px; font-family:'Nunito Sans', sans-serif;}
+  .hero-ctas{display:flex; gap:12px; flex-wrap:wrap;}
+
+  .stat-row{display:flex; gap:14px; margin-top:34px; flex-wrap:wrap;}
+  .stat-card{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:4px;
+    padding:14px 20px; min-width:120px; box-shadow:var(--shadow);
+  }
+  .stat-card .label{font-size:12px; text-transform:uppercase; letter-spacing:0.1em; color:var(--ash); font-weight:700; font-family:'Baloo 2', sans-serif;}
+  .stat-card .value{font-family:'JetBrains Mono', monospace; font-size:28px; font-weight:700; margin-top:4px; color:var(--bronze-bright);}
+
+  .wheel-wrap{ position:relative; display:flex; align-items:center; justify-content:center; }
+  .wheel-glow{
+    position:absolute; width:115%; height:115%;
+    background: radial-gradient(circle, rgba(0,150,199,0.16) 0%, transparent 65%);
+    border-radius:50%; animation: embers 4s ease-in-out infinite;
+  }
+  @keyframes embers{ 0%,100%{ opacity:0.55; } 50%{ opacity:0.95; } }
+  .pointer{
+    position:absolute; top:-4px; left:50%; transform:translateX(-50%);
+    width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent;
+    border-top:24px solid var(--bronze-bright); z-index:5; filter:drop-shadow(0 3px 4px rgba(0,0,0,0.5));
+  }
+  #wheelSvg{ position:relative; z-index:2; transition: transform 3.2s cubic-bezier(.13,.8,.13,1); cursor:pointer; }
+  #wheelSvg:hover{ filter:brightness(1.05); }
+  @keyframes wheelSpinLoop{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+  .spinning-loop{ animation: wheelSpinLoop 0.9s linear infinite; }
+  .wheel-hub-label{
+    font-family:'Baloo 2', sans-serif; font-size:15px; fill:var(--parchment); font-weight:700; letter-spacing:0.06em;
+  }
+
+  section{ max-width:1120px; margin:0 auto; padding:36px 24px; }
+  .section-title{ display:flex; align-items:baseline; gap:14px; margin-bottom:22px; }
+  .section-title h2{ font-family:'Baloo 2', sans-serif; font-size:30px; margin:0; font-weight:700; letter-spacing:0.03em; }
+  .section-title .kicker{ font-size:12px; color:var(--ash); font-weight:600; letter-spacing:0.06em; font-family:'Nunito Sans', sans-serif; font-style:italic; }
+
+  .panel{
+    background:linear-gradient(180deg, var(--bg-panel), var(--bg-panel-2));
+    border:1px solid var(--line); border-radius:6px;
+    padding:30px; box-shadow:var(--shadow);
+  }
+
+  .prize-table{ width:100%; border-collapse:collapse; margin-bottom:24px; }
+  .prize-table th{ text-align:left; padding:10px 8px; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--ash); border-bottom:1px solid var(--line); font-family:'Baloo 2', sans-serif; }
+  .prize-table td{ padding:11px 8px; font-family:'JetBrains Mono', monospace; font-size:15px; border-bottom:1px solid rgba(0,150,199,0.08); }
+  .prize-swatch{ display:inline-block; width:14px; height:14px; border-radius:3px; margin-right:8px; vertical-align:middle; }
+
+  .play-footer{ display:flex; align-items:center; justify-content:center; gap:16px; flex-wrap:wrap; }
+  .wager-note{ font-size:15px; color:var(--ash); font-style:italic; text-align:center; }
+
+  .result-banner{
+    margin-top:22px; padding:18px 22px; border-radius:4px; font-weight:600; font-size:16px;
+    display:none; align-items:center; gap:12px; font-family:'Nunito Sans', sans-serif;
+  }
+  .result-banner.win{ background:rgba(0,150,199,0.1); color:var(--bronze-bright); display:flex; border:1px solid var(--bronze); }
+  .result-banner.lose{ background:rgba(239,71,111,0.12); color:var(--blood-bright); display:flex; border:1px solid var(--blood); }
+  .result-banner.pending{ background:rgba(0,0,0,0.03); color:var(--ash); display:flex; border:1px solid var(--iron-light); }
+  .result-banner.jackpot{ background:rgba(255,183,3,0.14); color:var(--gold); display:flex; border:2px solid var(--gold-bright); }
+
+  table.history-table{ width:100%; border-collapse:collapse; font-size:16px; }
+  table.history-table th{ text-align:left; padding:12px 8px; font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--ash); border-bottom:1px solid var(--line); font-family:'Baloo 2', sans-serif; }
+  table.history-table td{ padding:13px 8px; border-bottom:1px solid rgba(0,150,199,0.08); font-family:'JetBrains Mono', monospace; color:var(--parchment); }
+  .badge{ display:inline-block; padding:3px 11px; border-radius:3px; font-size:12px; font-weight:700; font-family:'Baloo 2', sans-serif; letter-spacing:0.04em; }
+  .badge.win{ background:rgba(0,150,199,0.16); color:var(--bronze-bright); }
+  .badge.lose{ background:rgba(92,122,137,0.12); color:var(--iron); }
+  .badge.jackpot{ background:rgba(255,183,3,0.18); color:var(--gold); }
+  .empty-row td{ text-align:center; color:var(--ash); padding:30px 8px; font-family:'Nunito Sans', sans-serif; font-style:italic; }
+
+  footer{ background:#F5F4F0; color:var(--ash); padding:38px 24px; margin-top:24px; border-top:1px solid var(--line); }
+  .footer-inner{ max-width:1120px; margin:0 auto; font-size:14px; }
+
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(120%);
+    background:#1A1712; color:#F5F4F0; padding:14px 22px; border-radius:4px;
+    font-size:15px; box-shadow:0 14px 34px rgba(0,0,0,0.5); z-index:100;
+    transition:transform .25s ease; max-width:90vw; border:1px solid var(--bronze-deep);
+    font-family:'Nunito Sans', sans-serif;
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <svg class="emblem" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="20" r="17" fill="#F5F4F0" stroke="#0096C7" stroke-width="1.6"/>
+        <circle cx="20" cy="20" r="12.5" fill="none" stroke="#7BA7B3" stroke-width="1"/>
+        <path d="M20 7.5 A12.5 12.5 0 0 1 29.4 10.6 L20 20 Z" fill="#EF476F"/>
+        <path d="M32.5 20 A12.5 12.5 0 0 1 29.4 29.4 L20 20 Z" fill="#0077B6"/>
+        <path d="M10.6 29.4 A12.5 12.5 0 0 1 7.5 20 L20 20 Z" fill="#EF476F"/>
+        <path d="M10.6 10.6 A12.5 12.5 0 0 1 20 7.5 L20 20 Z" fill="#0077B6"/>
+        <circle cx="20" cy="20" r="3.6" fill="#FFD166" stroke="#1A1409" stroke-width="0.6"/>
+      </svg>
+      <div class="brand-name">SPIN</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="pill" id="networkPill">not connected</span>
+      <button class="btn btn-outline" id="wcConnectBtn">WalletConnect</button>
+      <button class="btn btn-bronze" id="connectBtn">Connect Wallet</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="eyebrow"><span class="rule"></span>Community Rewards, Riding the Tide</div>
+    <h1 class="headline">Spin the wheel.<br>Win real <span class="accent-bronze">USDC</span>,<br>or <span class="accent-blood">Spin Points</span>.</h1>
+    <p class="sub">No bets, no numbers to pick — just spin. Every play costs 1 Spin Point and lands directly on a prize: most land points, some land real Arc Testnet USDC, and one rare slot pays the full jackpot.</p>
+    <div class="hero-ctas">
+      <button class="btn btn-blood" id="heroConnectBtn">Connect wallet to play</button>
+      <a class="btn btn-outline" href="#prizes">See the prize table</a>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card">
+        <div class="label">Your Points</div>
+        <div class="value" id="statBalance">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Spins</div>
+        <div class="value" id="statSpins">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Streak</div>
+        <div class="value" id="statStreak">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Prize Pool</div>
+        <div class="value" id="statPrizePool">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wheel-wrap">
+    <div class="wheel-glow"></div>
+    <div class="pointer"></div>
+    <svg id="wheelSvg" width="420" height="420" viewBox="0 0 420 420"></svg>
+  </div>
+</section>
+
+<section id="prizes">
+  <div class="section-title">
+    <h2>The Prizes</h2>
+    <span class="kicker">10 slots on the wheel</span>
+  </div>
+  <div class="panel">
+    <table class="prize-table">
+      <thead>
+        <tr><th>Prize</th><th>Slots</th><th>Odds</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="prize-swatch" style="background:#5C7A89"></span>10 Spin Points</td><td>3 of 10</td><td>30%</td></tr>
+        <tr><td><span class="prize-swatch" style="background:#CAF0F8"></span>0.5 USDC</td><td>3 of 10</td><td>30%</td></tr>
+        <tr><td><span class="prize-swatch" style="background:#90E0EF"></span>0.8 USDC</td><td>1 of 10</td><td>10%</td></tr>
+        <tr><td><span class="prize-swatch" style="background:#0096C7"></span>1 USDC</td><td>1 of 10</td><td>10%</td></tr>
+        <tr><td><span class="prize-swatch" style="background:#023E8A"></span>2 USDC</td><td>1 of 10</td><td>10%</td></tr>
+        <tr><td><span class="prize-swatch" style="background:#FFD166"></span>10 USDC — Jackpot</td><td>1 of 10</td><td>10%</td></tr>
+      </tbody>
+    </table>
+    <div class="play-footer">
+      <button class="btn btn-blood" id="spinBtn" style="min-width:200px;">Spin the Wheel</button>
+    </div>
+    <p class="wager-note" style="margin-top:16px;">Each spin costs 1 Spin Point. USDC prizes pay out only while the prize pool holds enough — check "Prize Pool" above.</p>
+    <div class="result-banner" id="resultBanner"></div>
+  </div>
+</section>
+<section id="dashboard">
+  <div class="section-title">
+    <h2>Your Dashboard</h2>
+    <span class="kicker">Lifetime winnings</span>
+  </div>
+  <div class="panel">
+    <div class="stat-row" style="margin-top:0;">
+      <div class="stat-card">
+        <div class="label">Total USDC Won</div>
+        <div class="value" id="statTotalUsdcWon">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Spins</div>
+        <div class="value" id="statSpinsDash">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Streak</div>
+        <div class="value" id="statStreakDash">—</div>
+      </div>
+    </div>
+    <p class="wager-note" style="margin-top:20px;">USDC prizes pay out automatically the moment you spin — straight into your connected wallet. There's nothing to claim separately. You can verify every payout yourself on <a href="https://testnet.arcscan.app" target="_blank">ArcScan</a>.</p>
+    <div style="margin-top:24px; padding-top:24px; border-top:1px solid var(--line);">
+      <h3 style="font-family:'Baloo 2', sans-serif; font-size:18px; margin:0 0 10px;">Redeem Points for USDC</h3>
+      <p class="wager-note" style="margin:0 0 14px; text-align:left;">Convert Spin Points to real Arc Testnet USDC any time, at a fixed rate: <strong>10 points = 0.05 USDC</strong>.</p>
+      <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        <input type="number" id="redeemAmount" min="1" value="10" style="width:100px; padding:10px 12px; border-radius:3px; border:1px solid var(--line); font-family:'JetBrains Mono', monospace; font-size:16px; text-align:center;"/>
+        <span id="redeemEstimate" class="mono" style="color:var(--ash);">≈ 0.05 USDC</span>
+        <button class="btn btn-bronze" id="redeemBtn">Redeem</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-title">
+    <h2>The Ship's Log</h2>
+    <span class="kicker">Your recent spins</span>
+  </div>
+  <div class="panel" style="padding:10px 24px;">
+    <table class="history-table">
+      <thead>
+        <tr><th>#</th><th>Slot</th><th>Prize</th><th>SP</th><th>USDC</th></tr>
+      </thead>
+      <tbody id="historyBody">
+        <tr class="empty-row"><td colspan="5">Connect your wallet and spin to see your chronicle here.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<section id="roadmap">
+  <div class="section-title">
+    <h2>Roadmap</h2>
+    <span class="kicker">Where Spin is headed</span>
+  </div>
+  <div class="panel" style="display:flex; gap:28px; flex-wrap:wrap;">
+    <div style="flex:1; min-width:220px;">
+      <span class="badge win" style="margin-bottom:12px; display:inline-block;">Coming Soon</span>
+      <h3 style="font-family:'Baloo 2', sans-serif; font-size:19px; margin:8px 0 10px;">SP Token</h3>
+      <p class="wager-note" style="margin:0; text-align:left;">Spin Points evolve into a tradeable SP token, carrying your standing forward as the ecosystem grows.</p>
+    </div>
+    <div style="flex:1; min-width:220px;">
+      <span class="badge win" style="margin-bottom:12px; display:inline-block;">Coming Soon</span>
+      <h3 style="font-family:'Baloo 2', sans-serif; font-size:19px; margin:8px 0 10px;">Dex Spin</h3>
+      <p class="wager-note" style="margin:0; text-align:left;">A decentralized exchange integration lets you spin directly against trading activity and liquidity rewards.</p>
+    </div>
+    <div style="flex:1; min-width:220px;">
+      <span class="badge jackpot" style="margin-bottom:12px; display:inline-block;">In Progress</span>
+      <h3 style="font-family:'Baloo 2', sans-serif; font-size:19px; margin:8px 0 10px;">Ecosystem Expansion</h3>
+      <p class="wager-note" style="margin:0; text-align:left;">More games, more partners, more ways to earn — growing Spin into a full community rewards ecosystem on Arc.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    Spin — a community rewards program on Arc Testnet.
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const CONFIG = {
+    chainIdHex: "0x4cef52",
+    chainIdDec: 5042002,
+    rpcUrl: "https://rpc.testnet.arc.network",
+    explorer: "https://testnet.arcscan.app",
+    pointsAddress: "0x7dfFEC97a811C201184A75F51dB6c3630dB1BDf9",
+    rouletteAddress: "0x75ad4fbd6F4c6D6f50354A5819eF9Dc8CB0ad78B",
+    walletConnectProjectId: "4b22e77f644fe34c7d6778fa8335569e",
+    redeemerAddress: "0x90021b19FB77F24Dd9F1Ae25BafD1b16F755a666"
+  };
+
+  const POINTS_ABI = [
+    "function balanceOf(address) view returns (uint256)"
+  ];
+
+  const ROULETTE_ABI = [
+    "function spin() returns (uint8 slot, uint8 prizeCode, uint256 spPaid, uint256 usdcPaid)",
+    "function totalSpins(address) view returns (uint256)",
+    "function currentStreak(address) view returns (uint256)",
+    "function prizePoolBalance() view returns (uint256)",
+    "function totalUsdcWon(address) view returns (uint256)",
+    "function getWheelMap() view returns (uint8[10])",
+    "event Spun(address indexed player, uint256 indexed spinId, uint8 slot, uint8 prizeCode, uint256 spPaid, uint256 usdcPaid)"
+  ];
+
+  const REDEEMER_ABI = [
+    "function redeem(uint256 pointsAmount) returns (uint256 usdcPaid)",
+    "function poolBalance() view returns (uint256)",
+    "event Redeemed(address indexed player, uint256 pointsBurned, uint256 usdcPaid)"
+  ];
+
+  // Prize codes: 0 = 10 SP, 1 = 0.5 USDC, 2 = 0.8 USDC, 3 = 1 USDC, 4 = 2 USDC, 5 = 10 USDC jackpot
+  const PRIZE_COLORS = { 0:"#5C7A89", 1:"#A8C4E8", 2:"#7FA6D6", 3:"#0096C7", 4:"#023E8A", 5:"#FFD166" };
+  const PRIZE_LABELS = { 0:"10 SP", 1:"0.5 USDC", 2:"0.8 USDC", 3:"1 USDC", 4:"2 USDC", 5:"10 USDC" };
+  const PRIZE_TEXT_COLOR = { 0:"#F0FAFC", 1:"#073B4C", 2:"#073B4C", 3:"#073B4C", 4:"#FFFFFF", 5:"#073B4C" };
+  let NUM_SLOTS = 10;
+  let wheelMapCache = [0,1,2,0,5,1,3,0,4,1];
+
+  let provider, signer, account;
+  let pointsContract, rouletteContract, rouletteRead, redeemerContract;
+  let wcProvider = null;
+  let spinning = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  let toastTimer;
+  function toast(msg, ms=3200){
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> el.classList.remove("show"), ms);
+  }
+
+  function buildWheel(){
+    const svg = $("wheelSvg");
+    const size = 420, cx = size/2, cy = size/2, rOuter = 198, rInner = 74;
+    const ns = "http://www.w3.org/2000/svg";
+    svg.innerHTML = "";
+
+    const ring = document.createElementNS(ns, "circle");
+    ring.setAttribute("cx", cx); ring.setAttribute("cy", cy); ring.setAttribute("r", rOuter+6);
+    ring.setAttribute("fill", "none"); ring.setAttribute("stroke", "#0096C7"); ring.setAttribute("stroke-width", "6");
+    svg.appendChild(ring);
+
+    for(let i=0;i<NUM_SLOTS;i++){
+      const a0 = (i/NUM_SLOTS)*2*Math.PI - Math.PI/2;
+      const a1 = ((i+1)/NUM_SLOTS)*2*Math.PI - Math.PI/2;
+      const x0 = cx + rOuter*Math.cos(a0), y0 = cy + rOuter*Math.sin(a0);
+      const x1 = cx + rOuter*Math.cos(a1), y1 = cy + rOuter*Math.sin(a1);
+      const ix0 = cx + rInner*Math.cos(a0), iy0 = cy + rInner*Math.sin(a0);
+      const ix1 = cx + rInner*Math.cos(a1), iy1 = cy + rInner*Math.sin(a1);
+
+      const prizeCode = wheelMapCache[i];
+      const fill = PRIZE_COLORS[prizeCode] || "#0077B6";
+
+      const path = document.createElementNS(ns, "path");
+      const d = `M ${ix0} ${iy0} L ${x0} ${y0} A ${rOuter} ${rOuter} 0 0 1 ${x1} ${y1} L ${ix1} ${iy1} A ${rInner} ${rInner} 0 0 0 ${ix0} ${iy0} Z`;
+      path.setAttribute("d", d);
+      path.setAttribute("fill", fill);
+      path.setAttribute("stroke", "#FFFFFF");
+      path.setAttribute("stroke-width", "2");
+      svg.appendChild(path);
+
+      const amid = (a0+a1)/2;
+      const tx = cx + ((rOuter+rInner)/2)*Math.cos(amid);
+      const ty = cy + ((rOuter+rInner)/2)*Math.sin(amid);
+      const label = document.createElementNS(ns, "text");
+      label.setAttribute("x", tx); label.setAttribute("y", ty);
+      label.setAttribute("fill", PRIZE_TEXT_COLOR[prizeCode] || "#FFFFFF");
+      label.setAttribute("font-size", "14");
+      label.setAttribute("font-family", "JetBrains Mono, monospace");
+      label.setAttribute("font-weight", "700");
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("dominant-baseline", "middle");
+      label.setAttribute("transform", `rotate(${(amid*180/Math.PI)+90}, ${tx}, ${ty})`);
+      label.textContent = PRIZE_LABELS[prizeCode] || "?";
+      svg.appendChild(label);
+    }
+
+    const hub = document.createElementNS(ns, "circle");
+    hub.setAttribute("cx", cx); hub.setAttribute("cy", cy); hub.setAttribute("r", rInner-6);
+    hub.setAttribute("fill", "#FFFFFF"); hub.setAttribute("stroke", "#0096C7"); hub.setAttribute("stroke-width", "2");
+    svg.appendChild(hub);
+
+    const hubText = document.createElementNS(ns, "text");
+    hubText.setAttribute("x", cx); hubText.setAttribute("y", cy);
+    hubText.setAttribute("text-anchor", "middle"); hubText.setAttribute("dominant-baseline", "middle");
+    hubText.setAttribute("class", "wheel-hub-label");
+    hubText.textContent = "SPIN";
+    svg.appendChild(hubText);
+  }
+  buildWheel();
+
+  let currentRotation = 0;
+  function spinWheelTo(slot){
+    const slotAngle = 360/NUM_SLOTS;
+    const targetAngle = slot*slotAngle;
+    const extraSpins = 5*360;
+    const finalRotation = currentRotation - (currentRotation % 360) + extraSpins - targetAngle;
+    currentRotation = finalRotation;
+    $("wheelSvg").style.transform = `rotate(${finalRotation}deg)`;
+  }
+
+  async function ensureArcTestnet(){
+    try{
+      await window.ethereum.request({
+        method: "wallet_switchEthereumChain",
+        params: [{ chainId: CONFIG.chainIdHex }]
+      });
+    }catch(switchErr){
+      if(switchErr.code === 4902){
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: CONFIG.chainIdHex,
+            chainName: "Arc Testnet",
+            nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 18 },
+            rpcUrls: [CONFIG.rpcUrl],
+            blockExplorerUrls: [CONFIG.explorer]
+          }]
+        });
+      } else {
+        throw switchErr;
+      }
+    }
+  }
+
+  async function bindProviderAndContracts(rawProvider, label){
+    provider = new ethers.providers.Web3Provider(rawProvider, "any");
+    signer = provider.getSigner();
+    account = await signer.getAddress();
+
+    pointsContract = new ethers.Contract(CONFIG.pointsAddress, POINTS_ABI, provider);
+    rouletteContract = new ethers.Contract(CONFIG.rouletteAddress, ROULETTE_ABI, signer);
+    rouletteRead = new ethers.Contract(CONFIG.rouletteAddress, ROULETTE_ABI, provider);
+    redeemerContract = new ethers.Contract(CONFIG.redeemerAddress, REDEEMER_ABI, signer);
+
+    $("networkPill").textContent = account.slice(0,6) + "…" + account.slice(-4);
+    $("connectBtn").textContent = "Connected";
+    $("wcConnectBtn").textContent = "Connected";
+    $("heroConnectBtn").textContent = "Wallet connected";
+    $("heroConnectBtn").disabled = true;
+
+    try{
+      const map = await rouletteRead.getWheelMap();
+      wheelMapCache = map.map(x => Number(x));
+      buildWheel();
+    }catch(e){ console.warn("Could not load wheel map, using default", e); }
+
+    await refreshStats();
+    toast(`Connected via ${label} as ` + account.slice(0,6) + "…" + account.slice(-4));
+  }
+
+  async function connectWallet(){
+    if(!window.ethereum){
+      toast("No injected wallet found. Try WalletConnect instead, or install MetaMask.");
+      return;
+    }
+    try{
+      await window.ethereum.request({ method: "eth_requestAccounts" });
+      await ensureArcTestnet();
+      await bindProviderAndContracts(window.ethereum, "browser wallet");
+    }catch(err){
+      console.error(err);
+      toast("Connection failed: " + (err && err.message ? err.message.slice(0,120) : "unknown error"));
+    }
+  }
+
+  async function connectWalletConnect(){
+    if(!CONFIG.walletConnectProjectId || CONFIG.walletConnectProjectId === "REPLACE_WITH_YOUR_WALLETCONNECT_PROJECT_ID"){
+      toast("Add your WalletConnect Project ID into CONFIG first.");
+      return;
+    }
+    const ns = window["@walletconnect/ethereum-provider"];
+    if(!ns){
+      toast("WalletConnect library failed to load — check your internet connection.");
+      return;
+    }
+    try{
+      wcProvider = await ns.EthereumProvider.init({
+        projectId: CONFIG.walletConnectProjectId,
+        optionalChains: [CONFIG.chainIdDec],
+        rpcMap: { [CONFIG.chainIdDec]: CONFIG.rpcUrl },
+        showQrModal: true,
+        metadata: {
+          name: "Spin",
+          description: "Arc Testnet community rewards game",
+          url: window.location.origin,
+          icons: []
+        }
+      });
+
+      wcProvider.on("disconnect", () => window.location.reload());
+      wcProvider.on("accountsChanged", () => window.location.reload());
+
+      await wcProvider.enable();
+      try{ await wcProvider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CONFIG.chainIdHex }] }); }catch(switchErr){ console.warn("WC chain switch skipped:", switchErr); }
+      await bindProviderAndContracts(wcProvider, "WalletConnect");
+    }catch(err){
+      console.error(err);
+      toast("WalletConnect failed: " + (err && err.message ? err.message.slice(0,120) : "unknown error"));
+    }
+  }
+
+  async function refreshStats(){
+    if(!account) return;
+    try{
+      const [bal, spins, streak, pool, usdcWon] = await Promise.all([
+        pointsContract.balanceOf(account),
+        rouletteRead.totalSpins(account),
+        rouletteRead.currentStreak(account),
+        rouletteRead.prizePoolBalance(),
+        rouletteRead.totalUsdcWon(account)
+      ]);
+      $("statBalance").textContent = bal.toString();
+      $("statSpins").textContent = spins.toString();
+      $("statStreak").textContent = streak.toString();
+      $("statPrizePool").textContent = (Number(pool) / 1e6).toFixed(2) + " USDC";
+      $("statTotalUsdcWon").textContent = (Number(usdcWon) / 1e6).toFixed(2) + " USDC";
+      $("statSpinsDash").textContent = spins.toString();
+      $("statStreakDash").textContent = streak.toString();
+    }catch(err){
+      console.error("refreshStats failed", err);
+    }
+  }
+
+  function setResultBanner(kind, html){
+    const el = $("resultBanner");
+    el.className = "result-banner " + kind;
+    el.innerHTML = html;
+  }
+
+  function addHistoryRow(slot, prizeCode, spPaid, usdcAmount){
+    const body = $("historyBody");
+    const emptyRow = body.querySelector(".empty-row");
+    if(emptyRow) emptyRow.remove();
+    const tr = document.createElement("tr");
+    const isJackpot = prizeCode === 5;
+    const badgeClass = isJackpot ? "jackpot" : (prizeCode === 0 ? "lose" : "win");
+    const badgeText = isJackpot ? "JACKPOT" : (prizeCode === 0 ? "POINTS" : "USDC");
+    tr.innerHTML = `
+      <td>${body.children.length + 1}</td>
+      <td>${slot}</td>
+      <td><span class="badge ${badgeClass}">${badgeText}</span></td>
+      <td>${spPaid > 0 ? "+" + spPaid : "—"}</td>
+      <td>${usdcAmount > 0 ? usdcAmount + " USDC" : "—"}</td>
+    `;
+    body.prepend(tr);
+  }
+
+  async function placeSpin(){
+    if(spinning) return;
+    if(!account){ toast("Connect your wallet first."); return; }
+
+    spinning = true;
+    $("spinBtn").disabled = true;
+    $("spinBtn").textContent = "Spinning…";
+    $("wheelSvg").classList.add("spinning-loop");
+    setResultBanner("pending", "Sending your spin to Arc Testnet — confirm in your wallet…");
+
+    try{
+      const tx = await rouletteContract.spin();
+      setResultBanner("pending", `Transaction sent: <span class="mono">${tx.hash.slice(0,10)}…</span> awaiting confirmation…`);
+      const receipt = await tx.wait();
+
+      let slot = null, prizeCode = 0, spPaid = 0, usdcPaid = "0";
+      for(const log of receipt.logs){
+        try{
+          const parsed = rouletteRead.interface.parseLog(log);
+          if(parsed.name === "Spun"){
+            slot = parsed.args.slot;
+            prizeCode = Number(parsed.args.prizeCode);
+            spPaid = Number(parsed.args.spPaid);
+            usdcPaid = parsed.args.usdcPaid.toString();
+          }
+        }catch(e){ /* not our event, ignore */ }
+      }
+
+      if(slot === null){
+        $("wheelSvg").classList.remove("spinning-loop");
+        setResultBanner("pending", "Spin confirmed, but the result couldn't be read from the transaction log. Check ArcScan.");
+      } else {
+        $("wheelSvg").classList.remove("spinning-loop");
+        spinWheelTo(slot);
+        const usdcAmount = (Number(usdcPaid) / 1e6).toFixed(2);
+        const isJackpot = prizeCode === 5;
+        setTimeout(()=>{
+          if(isJackpot){
+            setResultBanner("jackpot", `JACKPOT! You landed the 10 USDC top prize!`);
+          } else if(prizeCode === 0){
+            setResultBanner("lose", `You landed <strong>10 Spin Points</strong>. Spin again!`);
+          } else {
+            setResultBanner("win", `You won <strong>${usdcAmount} USDC</strong>!`);
+          }
+          addHistoryRow(slot, prizeCode, spPaid, usdcAmount);
+        }, 3300);
+      }
+
+      await refreshStats();
+    }catch(err){
+      console.error(err);
+      $("wheelSvg").classList.remove("spinning-loop");
+      const msg = (err && err.reason) || (err && err.message) || "Transaction failed.";
+      setResultBanner("lose", "Spin failed: " + msg.slice(0,160));
+    } finally {
+      spinning = false;
+      $("spinBtn").disabled = false;
+      $("spinBtn").textContent = "Spin the Wheel";
+    }
+  }
+
+
+  function updateRedeemEstimate(){
+    const amt = parseInt($("redeemAmount").value || "0", 10);
+    const usdc = isNaN(amt) ? 0 : amt * 0.0005;
+    $("redeemEstimate").textContent = "~ " + usdc.toFixed(4) + " USDC";
+  }
+  $("redeemAmount").addEventListener("input", updateRedeemEstimate);
+  updateRedeemEstimate();
+
+  async function redeemPoints(){
+    if(!account){ toast("Connect your wallet first."); return; }
+    const amt = parseInt($("redeemAmount").value || "0", 10);
+    if(isNaN(amt) || amt <= 0){ toast("Enter a valid number of points."); return; }
+    $("redeemBtn").disabled = true;
+    $("redeemBtn").textContent = "Redeeming...";
+    try{
+      const tx = await redeemerContract.redeem(amt);
+      toast("Redeem transaction sent, waiting for confirmation...");
+      await tx.wait();
+      toast("Redeemed " + amt + " points successfully!");
+      await refreshStats();
+    }catch(err){
+      console.error(err);
+      const msg = (err && err.reason) || (err && err.message) || "Redeem failed.";
+      toast("Redeem failed: " + msg.slice(0,160));
+    } finally {
+      $("redeemBtn").disabled = false;
+      $("redeemBtn").textContent = "Redeem";
+    }
+  }
+  $("redeemBtn").addEventListener("click", redeemPoints);
+  $("connectBtn").addEventListener("click", connectWallet);
+  $("wcConnectBtn").addEventListener("click", connectWalletConnect);
+  $("heroConnectBtn").addEventListener("click", connectWallet);
+  $("spinBtn").addEventListener("click", placeSpin);
+  $("wheelSvg").addEventListener("click", placeSpin);
+
+  if(window.ethereum){
+    window.ethereum.on && window.ethereum.on("accountsChanged", ()=> window.location.reload());
+    window.ethereum.on && window.ethereum.on("chainChanged", ()=> window.location.reload());
+  }
+})();
+</script>
+</body>
+</html>
